@@ -8,6 +8,8 @@
 
 ## Validation
 
+After any code changes, run `uv run ruff format` from the project root.
+
 Run all four commands from the project root after Python changes:
 
 ```bash

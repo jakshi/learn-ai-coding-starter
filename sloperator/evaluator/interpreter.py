@@ -79,7 +79,6 @@ class Interpreter:
                 elif else_branch is not None:
                     self.execute_block(else_branch, Environment(self.environment))
             case While(condition, body):
-                self.execute_block(body, Environment(self.environment))
                 while self.condition(condition, "ralph"):
                     self.execute_block(body, Environment(self.environment))
             case Ship(_, value_expr):
@@ -137,7 +136,14 @@ class Interpreter:
                     f"operand of unary '-' must be a number, got {type_name(operand)}",
                 )
             return -operand
-        raise SlopRuntimeError(operator.line, "unary '!' is not implemented")
+        if operator.type is TokenType.BANG:
+            if not isinstance(operand, bool):
+                raise SlopRuntimeError(
+                    operator.line,
+                    f"operand of unary '!' must be a boolean, got {type_name(operand)}",
+                )
+            return not operand
+        raise NotImplementedError(f"unknown unary operator {operator.lexeme}")
 
     def logical(self, left_expr: Expr, operator: Token, right_expr: Expr) -> Value:
         left = self.evaluate(left_expr)
@@ -208,7 +214,7 @@ class Interpreter:
 
     def call(self, function: Value, arguments: list[Value], paren: Token) -> Value:
         if isinstance(function, Builtin):
-            return function.call(arguments, paren.line)
+            return function.call(tuple(arguments), paren.line)
         if not isinstance(function, SlopFunction):
             raise SlopRuntimeError(paren.line, f"can only call clankers, got {type_name(function)}")
 
@@ -244,7 +250,7 @@ class Interpreter:
             self.environment = previous
             self.call_depth -= 1
 
-    def hallucinate(self, arguments: list[Value], line: int) -> Value:
+    def hallucinate(self, arguments: tuple[Value, ...], line: int) -> Value:
         self.out.write(" ".join(stringify(argument) for argument in arguments) + "\n")
         return None
 
